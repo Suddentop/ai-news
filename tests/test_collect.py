@@ -14,7 +14,7 @@ ATOM = b'''<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html"><
 class T(unittest.TestCase):
     def test_ai_topic_filter(self):
         for ok in ("Open models had a moment this year", "Accelerating Reinforcement Learning Weight Refit",
-                   "Keep Distributed Training Running", "Vibe coders take on Strava", "오픈AI, AI 도입"):
+                   "Keep Distributed Training Running", "Advancing Kubernetes for Agents at Scale", "Vibe coders take on Strava", "오픈AI, AI 도입"):
             self.assertTrue(c.AI.search(ok), ok)
         for no in ("Border agents and surveillance video", "Drone swarm talks like dolphins",
                    "What's new for game developers"):
