@@ -19,5 +19,12 @@ for d in dates:
             bad.append(f"{x['id']}: 항목 오류")
         if not isinstance(x.get('points', []), list) or not all(isinstance(p, str) and p for p in x.get('points', [])) or not isinstance(x.get('why', ''), str):
             bad.append(f"{x['id']}: points나 why 형식 오류")
+n = json.loads((D / "notes.json").read_text("utf-8"))["items"]
+if len({x["url"] for x in n}) != len(n): bad.append("notes.json: 주소가 겹침")
+for x in n:
+    if not (x["url"].startswith("https://") and isinstance(x.get("at"), str) and re.fullmatch(r"\d{4}-\d\d-\d\d", x["at"])
+            and all(isinstance(x.get(k), str) and x[k] for k in ("sum", "why")) and isinstance(x.get("ko", ""), str)
+            and isinstance(x.get("points"), list) and 3 <= len(x["points"]) <= 5 and all(isinstance(p, str) and p for p in x["points"])):
+        bad.append(f"notes.json: {x['url']} 형식 오류")
 if bad: sys.exit("\n".join(bad))
 print(f"정상: {len(dates)}일치")

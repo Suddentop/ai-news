@@ -174,7 +174,7 @@ const K=(ts,o)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...o}).fo
 const show=live=>{$('dates').hidden=$('top').hidden=$('lv').hidden=live;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='live')===live))};
 // 브리핑에서 이미 정리한 소식이면 그 요약과 요점을 실시간 소식에도 붙인다.
 const key=u=>u.replace(/^https:\/\/(www\.)?/,'').replace(/[#].*$/,'').replace(/\/$/,'');
-const digest=async()=>{const J=await(await fetch('data/index.json',{cache:'no-cache'})).json(),m={};for(const e of await Promise.all(J.dates.sort().reverse().slice(0,4).map(d=>fetch('data/'+d+'.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>0))))for(const x of e?.items||[])m[key(x.url)]??={sum:x.sum,points:x.points,why:x.why||e.picks.find(p=>p.id===x.id)?.why};return m};
+const digest=async()=>{const J=await(await fetch('data/index.json',{cache:'no-cache'})).json(),m={};for(const e of await Promise.all(J.dates.sort().reverse().slice(0,4).map(d=>fetch('data/'+d+'.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>0))))for(const x of e?.items||[])m[key(x.url)]??={sum:x.sum,points:x.points,why:x.why||e.picks.find(p=>p.id===x.id)?.why};for(const x of(await fetch('data/notes.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>0)).items||[]){const k=key(x.url);if(!m[k]?.points)m[k]={sum:x.sum,points:x.points,why:x.why,...(x.ko?{ko:x.ko}:{})}}return m};
 async function live(){
  show(true);let j;
  try{const r=await fetch('data/live.json',{cache:'no-cache'});if(!r.ok)throw 0;j=await r.json()}catch{$('win').textContent='실시간 소식을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.';return}
@@ -184,7 +184,7 @@ async function live(){
  ed={items:all.filter(x=>!x.of).map(x=>{const a=all.filter(y=>y.of===x.id);const n=!x.sum&&a.find(y=>y.sum);return a.length?{...x,...(n?{sum:n.sum,points:n.points,why:n.why}:{}),also:a}:x})};fld='';
  $('day').textContent=K(j.updated,HM);$('win').textContent=`${K(j.updated,MD)} ${K(j.updated,HM)} 갱신 (한국 시간), 매시간 자동 수집`+(old?'. 최근 갱신이 늦어지고 있습니다.':'');
  $('head').textContent=`오늘 올라온 소식 ${j.items.filter(x=>K(x.ts,MD)===today).length}건`;
- $('lead').textContent='AI 기업 블로그, 언론, 논문, 해커뉴스의 새 글을 모았습니다. 아침 브리핑에서 다룬 소식에는 한글 요약과 요점이 붙습니다.';
+ $('lead').textContent='AI 기업 블로그, 언론, 논문, 해커뉴스의 새 글을 모았습니다. 한글 요점은 매일 7시, 11시, 15시, 18시, 22시 무렵에 더해집니다.';
  $('note').textContent='"자동 번역" 표시가 없는 제목은 원문 그대로입니다. 같은 사건을 다룬 글은 제목이 비슷할 때 자동으로 묶습니다. 분야는 제목의 낱말로 자동 분류해 틀릴 수 있습니다. 한글 요약이 없는 소식은 내용을 확인하지 않은 상태입니다. 날짜만 공개하는 출처는 시각이 실제와 다를 수 있습니다.'+(j.failed.length?' 이번에 수집하지 못한 출처: '+j.failed.join(', ')+'.':'');paint();
 }
 async function load(d){

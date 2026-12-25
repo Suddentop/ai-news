@@ -149,6 +149,22 @@ def merge(new, old, now):
     return [x for c in KEEP for x in sorted(by.get(c, []), key=lambda x: -x["ts"])[:PER_CAT]]
 
 
+def key(url):
+    """주소를 견줄 때 쓰는 모양. site/index.html의 key와 같아야 한다."""
+    return re.sub(r"/$", "", re.sub(r"#.*$", "", re.sub(r"^https://(www\.)?", "", url)))
+
+
+def todo(items, now, data=OUT.parent):
+    """한글 요점이 아직 없는 최근 뉴스·공식 발표·신기술 글을 최신순으로 고른다."""
+    done = set()
+    for f in data.glob("*.json"):
+        if f.name not in ("live.json", "index.json"):
+            done |= {key(x["url"]) for x in json.loads(f.read_text("utf-8"))["items"] if x.get("points")}
+    has = {x.get("of") or x["id"] for x in items if key(x["url"]) in done}
+    return sorted((x for x in items if not x.get("of") and x["id"] not in has and x["cat"] in ("news", "official", "tech")
+                   and now.timestamp() - x["ts"] < 36 * 3600), key=lambda x: -x["ts"])
+
+
 def main():
     now, new, failed = datetime.now(timezone.utc), [], []
     feeds = json.loads((ROOT / "scripts/feeds.json").read_text("utf-8"))
@@ -183,6 +199,8 @@ def main():
     OUT.write_text(json.dumps({"updated": int(now.timestamp()), "sources": len(jobs), "failed": failed, "items": items},
                               ensure_ascii=False, separators=(",", ":")), "utf-8")
     print(f"주제에서 벗어나 제외 {len(DROPPED)}건", *DROPPED.values(), sep="\n  제외: ")
+    for x in todo(items, now)[:40]:  # 요점을 쓰는 예약 작업이 이 줄을 읽는다
+        print("요점대기 " + json.dumps({k: x[k] for k in ("cat", "src", "ts", "title", "url")}, ensure_ascii=False))
     print(f"저장 {len(items)}건, 실패 출처 {len(failed)}개")
 
 

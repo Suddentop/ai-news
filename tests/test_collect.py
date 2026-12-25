@@ -12,6 +12,16 @@ ATOM = b'''<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html"><
 <link rel="alternate" href="https://b.com/1"/><published>2026-12-24T10:00:00-05:00</published></entry></feed>'''
 
 class T(unittest.TestCase):
+    def test_todo(self):
+        import json, tempfile
+        now = datetime.now(timezone.utc); t = int(now.timestamp())
+        X = lambda i, u, **k: {"id": i, "url": u, "cat": "news", "ts": t - 60, "title": i, "src": "s", **k}
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "notes.json").write_text(json.dumps({"items": [{"url": "https://www.a.com/1/", "points": ["p"]}]}))
+            got = c.todo([X("a", "https://a.com/1"), X("b", "https://a.com/2"), X("g", "https://a.com/3"), X("h", "https://a.com/1", of="g"),
+                          X("p", "https://a.com/4", cat="paper"), X("o", "https://a.com/5", ts=t - 99 * 3600)], now, Path(d))
+        self.assertEqual([x["id"] for x in got], ["b"])
+
     def test_ai_topic_filter(self):
         for ok in ("Open models had a moment this year", "Accelerating Reinforcement Learning Weight Refit",
                    "Keep Distributed Training Running", "Advancing Kubernetes for Agents at Scale", "Vibe coders take on Strava", "오픈AI, AI 도입"):
