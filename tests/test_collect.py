@@ -12,6 +12,14 @@ ATOM = b'''<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html"><
 <link rel="alternate" href="https://b.com/1"/><published>2026-12-24T10:00:00-05:00</published></entry></feed>'''
 
 class T(unittest.TestCase):
+    def test_ai_topic_filter(self):
+        for ok in ("Open models had a moment this year", "Accelerating Reinforcement Learning Weight Refit",
+                   "Keep Distributed Training Running", "Vibe coders take on Strava", "오픈AI, AI 도입"):
+            self.assertTrue(c.AI.search(ok), ok)
+        for no in ("Border agents and surveillance video", "Drone swarm talks like dolphins",
+                   "What's new for game developers"):
+            self.assertFalse(c.AI.search(no), no)
+
     def test_rss(self):
         r = c.parse_feed(RSS, {"name": "n", "cat": "tech"})
         self.assertEqual([x["url"] for x in r], ["https://a.com/1"])

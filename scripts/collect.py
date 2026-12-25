@@ -22,8 +22,8 @@ PER_CAT = 60
 HN = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=50"
 
 AI = re.compile(r"\b(AI|A\.I\.|AGI|LLMs?|GPT\S*|ChatGPT|Claude|Gemini|Gemma|Llama|Qwen|DeepSeek|Mistral|Grok|OpenAI|Anthropic|DeepMind|"
-                r"machine learning|deep learning|neural|transformers?|diffusion|inference|agents?|agentic|copilot|codex|robot\w*|humanoids?|"
-                r"nemotron|cuda|reasoning models?|open.?weights?|nvidia|superintelligence|data cent(er|re)s?|chatbots?)\b|"
+                r"machine learning|deep learning|neural|transformers?|diffusion|inference|(coding|autonomous|software|browser) agents?|agentic|copilot|codex|robot\w*|humanoids?|"
+                r"nemotron|(reasoning|open|foundation|frontier|language) models?|open.?weights?|reinforcement learning|distributed training|vibe.?cod\w*|cuda|nvidia|superintelligence|data cent(er|re)s?|chatbots?)\b|"
                 r"인공지능|에이전트|챗봇|로봇|휴머노이드|자율주행|반도체|엔비디아|딥러닝|머신러닝|클로드|제미나이|챗GPT", re.I | re.A)
 FIELDS = [
     ("보안·안전", r"secur|vulnerab|hack|malware|cyber|safety|alignment|jailbreak|guardrail|attack|red.?team|보안|해킹|취약점|안전|공격"),
