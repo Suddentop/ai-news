@@ -58,7 +58,7 @@ article h3{font-size:19px;line-height:1.4}article h3 a{text-decoration-thickness
 article p{max-width:46em;margin-top:5px}.m{font-size:14px;color:var(--sub)}
 .rd{display:inline-block;padding:9px 0;font-size:15px;font-weight:700;text-underline-offset:4px}.rd:hover{color:var(--red)}
 .sv{background:none;border:1px solid var(--line);padding:0 12px;font-size:14px;align-self:start}.sv[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--on)}
-#trbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-top:22px}#trbar button{background:var(--ink);color:var(--on);border:0;padding:0 18px;font-weight:700}#trbar button:disabled{opacity:.6;cursor:default}
+#trbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-top:22px}#trbar button{background:var(--ink);color:var(--on);border:0;padding:0 18px;font-weight:700}
 #none{padding:40px 0}footer{margin-top:56px;border-top:14px solid var(--ink)}footer .w{padding-block:22px 48px;font-size:14px;color:var(--sub)}footer p{max-width:60em;margin-bottom:8px}
 </style>
 <div class="ctl"><div class="w"><div id="tabs"></div><input id="q" type="search" placeholder="제목, 내용, 출처 검색" aria-label="검색"></div></div>
@@ -91,16 +91,17 @@ function draw(){
 const API='Translator' in self,LANG={sourceLanguage:'en',targetLanguage:'ko'};
 let T=null,busy=false,msg='',shown=[];
 function bar(hit){
- shown=hit.filter(en);$('trbar').hidden=!shown.length;$('tr').hidden=!API;$('tr').disabled=busy&&!T;
+ shown=hit.filter(en);$('trbar').hidden=!shown.length;$('tr').hidden=!API;
  $('tr').textContent=on?'영어 제목으로 보기':'영어 제목을 한글로 보기';
  $('trs').textContent=API?msg||(on?'브라우저가 자동 번역한 제목이라 틀릴 수 있습니다.':''):'영어 제목의 한글 번역은 PC용 크롬과 엣지에서 볼 수 있습니다. 기사는 "한국어로 읽기"로 볼 수 있습니다.';
 }
-const say=m=>{msg=m;$('trs').textContent=m};
+const say=m=>{if(on){msg=m;$('trs').textContent=m}},PREP='번역 모델을 준비하고 있습니다. 처음에는 몇 분 걸릴 수 있습니다.',SLOW='번역 모델을 아직 받지 못했습니다. 계속 이 상태라면 크롬을 최신 버전으로 바꾸거나 기사별 "한국어로 읽기"를 이용해 주세요.';
 async function translate(){
  if(busy)return;busy=true;
  try{
-  if(!T){$('tr').disabled=true;say('번역을 준비하고 있습니다.');
-   T=await Translator.create({...LANG,monitor(m){m.addEventListener('downloadprogress',e=>say(`번역 모델을 받고 있습니다. ${Math.round(e.loaded*100)}%`))}});$('tr').disabled=false}
+  if(!T){let last=Date.now();const slow=setInterval(()=>{if(!T&&Date.now()-last>45000)say(SLOW)},5000);say(PREP);
+   try{
+   T=await Translator.create({...LANG,monitor(m){m.addEventListener('downloadprogress',e=>{last=Date.now();say(`번역 모델을 받고 있습니다. ${Math.round(e.loaded*100)}%`)})}})}finally{clearInterval(slow)}}
   for(let x;on&&(x=shown.find(y=>!tr[y.title]));){
    say(`제목을 번역하고 있습니다. 남은 제목 ${shown.filter(y=>!tr[y.title]).length}건`);
    tr[x.title]=(await T.translate(x.title)).trim()||x.title;
@@ -109,11 +110,11 @@ async function translate(){
   const k=Object.keys(tr);if(k.length>800)k.slice(0,k.length-800).forEach(t=>delete tr[t]);
   try{localStorage.setItem('aib-tr',JSON.stringify(tr))}catch{}
   msg='';
- }catch{on=T?on:false;msg='이 브라우저에서 번역을 실행하지 못했습니다. 기사는 "한국어로 읽기"로 볼 수 있습니다.'}
+ }catch{if(!T){on=false;keep()}msg='이 브라우저에서 번역을 실행하지 못했습니다. 기사는 "한국어로 읽기"로 볼 수 있습니다.'}
  busy=false;if(ed)bar(shown);
 }
 const keep=()=>{try{localStorage.setItem('aib-ko',on?'1':'')}catch{}};
-$('tr').onclick=()=>{on=!on;msg='';keep();draw();if(on)translate()};
+$('tr').onclick=()=>{on=!on;msg=on&&busy&&!T?PREP:'';keep();draw();if(on)translate()};
 // 한 번 켠 사람은 다음 방문부터 자동으로 켠다. 모델이 이미 있을 때만 이용자 동작 없이 시작할 수 있다.
 const auto=async()=>{try{if(API&&localStorage.getItem('aib-ko')&&await Translator.availability(LANG)==='available'){on=true;if(ed){draw();translate()}}}catch{}};
 // 기사를 보고 뒤로 오면 보던 화면을 되살린다. 브라우저가 화면을 통째로 보관했으면 이 값은 쓰이지 않는다.
