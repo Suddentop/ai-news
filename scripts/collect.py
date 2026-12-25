@@ -38,7 +38,7 @@ FIELDS = [
 FIELDS = [(n, re.compile(p, re.I)) for n, p in FIELDS]
 
 
-DROPPED = set()
+DROPPED = {}
 
 
 def fetch(url):
@@ -117,11 +117,11 @@ def parse_feed(data, feed):
         if not x:
             continue
         if re.search(feed.get("exclude", "(?!)"), x["title"]):
-            DROPPED.add(x["id"]); continue
+            DROPPED[x["id"]] = f"{x['src']}: {x['title'][:80]}"; continue
         # ai_only는 제목에, 뉴스는 제목이나 소개글에 AI 관련 낱말이 있어야 한다.
         text = x["title"] + ("" if feed.get("ai_only") else " " + clean(v.get("description") or v.get("summary") or "", 3000))
         if (feed.get("ai_only") or feed["cat"] == "news") and not AI.search(text):
-            DROPPED.add(x["id"]); continue
+            DROPPED[x["id"]] = f"{x['src']}: {x['title'][:80]}"; continue
         out.append(x)
     return out[:feed.get("max", 60)]
 
@@ -182,7 +182,7 @@ def main():
             print(f"::warning::{type(e).__name__} {e}")
     OUT.write_text(json.dumps({"updated": int(now.timestamp()), "sources": len(jobs), "failed": failed, "items": items},
                               ensure_ascii=False, separators=(",", ":")), "utf-8")
-    print(f"주제에서 벗어나 제외 {len(DROPPED)}건")
+    print(f"주제에서 벗어나 제외 {len(DROPPED)}건", *DROPPED.values(), sep="\n  제외: ")
     print(f"저장 {len(items)}건, 실패 출처 {len(failed)}개")
 
 
