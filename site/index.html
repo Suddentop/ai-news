@@ -85,7 +85,7 @@ let ds=[],cur='',ed=null,cat='all',fld='',q='';
 // 한글이 없는 제목은 외국어로 본다. 원문이 외국어인 소식에는 구글 번역으로 여는 링크를 붙인다.
 const en=x=>!/[가-힣]/.test(x.title)&&/[a-z]/i.test(x.title);
 const krSite=u=>/(^|\.)(aitimes\.com|edaily\.co\.kr|etnews\.com|hankyung\.com|chosun\.com|donga\.com|naver\.com|[^.]+\.kr)$/.test(new URL(u).hostname);
-const rd=x=>{try{return krSite(x.url)?'':`<a class="go" href="https://translate.google.com/translate?sl=auto&amp;tl=ko&amp;u=${encodeURIComponent(x.url)}" rel="noopener">한국어로 읽기</a>`}catch{return ''}};
+const rd=x=>{try{return krSite(x.url)?'':`<a class="go" href="https://translate.google.com/translate?sl=auto&amp;tl=ko&amp;u=${encodeURIComponent(x.url)}" target="_blank" rel="noopener" aria-label="한국어로 읽기 (새 탭)">한국어로 읽기</a>`}catch{return ''}};
 let tr={},on=false;try{tr=JSON.parse(localStorage.getItem('aib-tr'))||{}}catch{}
 const orig=x=>ko(x)!==x.title?`<p class="m"><span lang="en">${E(x.title)}</span> (자동 번역)</p>`:'';
 // 저장소에서 미리 옮긴 제목(x.ko)이 있으면 그것을, 없으면 브라우저가 옮긴 제목을 쓴다.
@@ -142,9 +142,9 @@ function fill(id){
  +sec('핵심 내용',Array.isArray(x.points)&&x.points.length?`<ul>${x.points.map(p=>`<li>${E(p)}</li>`).join('')}</ul>`:'')
  +sec('왜 중요한가',x.why||pick?.why?`<p>${E(x.why||pick.why)}</p>`:'')
  +sec(`출처가 제공한 소개글${ex&&ex!==x.ex?' (자동 번역)':''}`,ex?`<p${ex===x.ex&&!/[가-힣]/.test(ex)?' lang="en"':''}>${E(ex)}</p>`:'')
- +sec('같은 소식을 다룬 글',x.also?.length?`<ul>${x.also.map(a=>`<li><a href="${U(a.url)}" rel="noopener">${E(ko(a))}</a> <span class="m">${E(a.src)}</span></li>`).join('')}</ul>`:'')
+ +sec('같은 소식을 다룬 글',x.also?.length?`<ul>${x.also.map(a=>`<li><a href="${U(a.url)}" target="_blank" rel="noopener">${E(ko(a))}</a> <span class="m">${E(a.src)}</span></li>`).join('')}</ul>`:'')
  +(x.sum||x.ex?'':'<p class="big">출처가 소개글을 제공하지 않은 소식입니다. 내용은 원문에서 볼 수 있습니다.</p>');
- $('dact').innerHTML=`${rd(x)}<a class="${rd(x)?'':'go'}" href="${U(x.url)}" rel="noopener">원문 보기</a><button class="sv" data-id="${E(id)}" aria-pressed="${!!sv[id]}">${sv[id]?'저장됨':'저장'}</button>`;
+ $('dact').innerHTML=`${rd(x)}<a class="${rd(x)?'':'go'}" href="${U(x.url)}" target="_blank" rel="noopener" aria-label="원문 보기 (새 탭)">원문 보기</a><button class="sv" data-id="${E(id)}" aria-pressed="${!!sv[id]}">${sv[id]?'저장됨':'저장'}</button>`;
  $('dpos').textContent=at<0?'':`${at+1} / ${seq.length}`;$('dprev').disabled=at<=0;$('dnext').disabled=at<0||at>=seq.length-1;
  $('dbody').scrollTop=0;$('dbody').focus();
  if(on&&T&&x.ex&&!/[가-힣]/.test(x.ex)&&!tr[x.ex])T.translate(x.ex).then(t=>{tr[x.ex]=t.trim();if(D.open&&history.state?.d===id)fill(id)}).catch(()=>{});
