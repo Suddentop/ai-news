@@ -47,9 +47,9 @@ def fetch(url):
     return data
 
 
-def clean(s):
+def clean(s, n=300):
     s = html.unescape(re.sub(r"<[^>]+>", "", html.unescape(s or "")))
-    return re.sub(r"\s+", " ", s).strip()[:300]
+    return re.sub(r"\s+", " ", s).strip()[:n]
 
 
 def when(s):
@@ -71,14 +71,14 @@ def field_of(title):
     return next((n for n, p in FIELDS if p.search(title)), "LLM·에이전트")
 
 
-def item(cat, src, title, url, t, summ=""):
+def item(cat, src, title, url, t, summ="", desc=""):
     title, url = clean(title), (url or "").strip()
     if url.startswith("http://"):
         url = "https://" + url[7:]
     if not title or not url.startswith("https://") or t is None:
         return None
     return {"id": "live-" + hashlib.sha1(url.encode()).hexdigest()[:12], "cat": cat, "field": field_of(title),
-            "title": title, "sum": summ, "src": src, "url": url, "ts": int(t.timestamp())}
+            "title": title, "sum": summ, "src": src, "url": url, "ts": int(t.timestamp()), "desc": clean(desc, 900)}
 
 
 def parse_feed(data, feed):
@@ -97,7 +97,8 @@ def parse_feed(data, feed):
             elif k not in v:
                 v[k] = "".join(c.itertext())
         t = when(v.get("pubDate") or v.get("published") or v.get("updated") or v.get("date"))
-        x = item(feed["cat"], feed["name"], v.get("title"), v.get("link"), t)
+        x = item(feed["cat"], feed["name"], v.get("title"), v.get("link"), t,
+                 desc=v.get("description") or v.get("summary") or "")
         if x and (not feed.get("ai_only") or AI.search(x["title"])):
             out.append(x)
     return out[:feed.get("max", 60)]
