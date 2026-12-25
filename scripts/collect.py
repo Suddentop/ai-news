@@ -3,7 +3,7 @@
 표준 라이브러리만 쓴다. 출처 하나가 실패해도 나머지는 계속 처리하고,
 직전에 게시된 live.json을 합쳐서 일시적인 장애 때 소식이 사라지지 않게 한다.
 """
-import hashlib, html, json, re, sys, urllib.request
+import gzip, hashlib, html, io, json, re, sys, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -40,6 +40,10 @@ def fetch(url):
         data = r.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("응답이 너무 큼")
+    if data[:2] == b"\x1f\x8b":  # 요청하지 않아도 gzip으로 보내는 출처가 있다
+        data = gzip.GzipFile(fileobj=io.BytesIO(data)).read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError("응답이 너무 큼")
     return data
 
 
