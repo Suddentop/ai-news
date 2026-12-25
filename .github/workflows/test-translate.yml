@@ -5,31 +5,27 @@ jobs:
   t:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        m:
-          - unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf
-          - unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf
-          - Qwen/Qwen3-8B-GGUF/resolve/7c41481f57cb95916b40956ab2f0b139b296d974/Qwen3-8B-Q4_K_M.gguf
     steps:
       - uses: actions/checkout@v7
       - run: |
-          nproc; free -g | sed -n 2p
           curl -sSfL https://github.com/ggml-org/llama.cpp/releases/download/b13709/llama-b13709-bin-ubuntu-x64.tar.gz | tar xz
           echo "LLAMA_SERVER=$(find $PWD -name llama-server -type f | head -1)" >> $GITHUB_ENV
-          time curl -sSfL -o model.gguf "https://huggingface.co/${{ matrix.m }}"
+          curl -sSfL -o model.gguf "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf"
           python3 scripts/collect.py
       - run: |
           cat > t.py <<'P'
-          import sys,json,time; sys.path.insert(0,'scripts')
+          import sys,json; sys.path.insert(0,'scripts')
           import translate as T
           I=[x for x in json.load(open('site/data/live.json'))['items'] if T.foreign(x)]
           by={}
           for x in I: by.setdefault(x['cat'],[]).append(x)
-          S=[x for c,n in (('news',10),('official',8),('tech',4),('paper',6),('sns',2)) for x in by.get(c,[])[:n]]
-          t=time.time(); T.run(S,'model.gguf',1500); dt=time.time()-t
-          print('TIME',round(dt),len(S),'per',round(dt/len(S),1),'pool',len(I))
-          for x in S: print('EN|',x['title'],'\nD |',x['desc'][:260],'\nKO|',x.get('ko'),'\nS |',x.get('s'),'\n')
+          S=[x for c,n in (('news',18),('official',18),('tech',12),('paper',10),('sns',3)) for x in by.get(c,[])[:n]]
+          o=T.good
+          def g(a,b):
+              r=o(a,b)
+              if not r: print('REJ|',a,'=>',b)
+              return r
+          T.good=g; T.run(S,'model.gguf',1800)
+          for x in S: print('EN|',x['title'],'\nKO|',x.get('ko'))
           P
           python3 t.py
