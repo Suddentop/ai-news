@@ -38,6 +38,9 @@ FIELDS = [
 FIELDS = [(n, re.compile(p, re.I)) for n, p in FIELDS]
 
 
+DROPPED = set()
+
+
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": f"ai-news-board/1.0 (+{SITE})"})
     with urllib.request.urlopen(req, timeout=25) as r:
@@ -111,12 +114,14 @@ def parse_feed(data, feed):
         t = when(v.get("pubDate") or v.get("published") or v.get("updated") or v.get("date"))
         x = item(feed["cat"], feed["name"], v.get("title"), v.get("link"), t,
                  desc=v.get("description") or v.get("summary") or "")
-        if not x or re.search(feed.get("exclude", "(?!)"), x["title"]):
+        if not x:
             continue
+        if re.search(feed.get("exclude", "(?!)"), x["title"]):
+            DROPPED.add(x["id"]); continue
         # ai_only는 제목에, 뉴스는 제목이나 소개글에 AI 관련 낱말이 있어야 한다.
         text = x["title"] + ("" if feed.get("ai_only") else " " + clean(v.get("description") or v.get("summary") or "", 3000))
         if (feed.get("ai_only") or feed["cat"] == "news") and not AI.search(text):
-            continue
+            DROPPED.add(x["id"]); continue
         out.append(x)
     return out[:feed.get("max", 60)]
 
@@ -164,9 +169,7 @@ def main():
     if not new and not old:
         sys.exit("모든 출처에서 수집하지 못해 게시를 멈춥니다.")
     known = {x["id"]: x["ko"] for x in old if x.get("ko")}
-    # 이전 자료에도 지금의 제외 기준을 적용한다.
-    skip = {f["name"]: f["exclude"] for f in feeds if f.get("exclude")}
-    old = [x for x in old if not re.search(skip.get(x["src"], "(?!)"), x["title"])]
+    old = [x for x in old if x["id"] not in DROPPED]  # 이번에 제외한 글은 이전 자료에서도 뺀다
     items = merge(new, old, now)
     for x in items:
         x.pop("of", None)
@@ -179,6 +182,7 @@ def main():
             print(f"::warning::{type(e).__name__} {e}")
     OUT.write_text(json.dumps({"updated": int(now.timestamp()), "sources": len(jobs), "failed": failed, "items": items},
                               ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"주제에서 벗어나 제외 {len(DROPPED)}건")
     print(f"저장 {len(items)}건, 실패 출처 {len(failed)}개")
 
 
