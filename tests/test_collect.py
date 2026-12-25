@@ -2,7 +2,7 @@ import sys, unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-import collect as c
+import collect as c, group, translate
 
 RSS = '''<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>t</title>
 <item><title>A &amp;lt;b&amp;gt;chip&amp;lt;/b&amp;gt; law</title><link>http://a.com/1</link><pubDate>2026-12-25 07:00:00</pubDate></item>
@@ -13,7 +13,7 @@ ATOM = b'''<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html"><
 
 class T(unittest.TestCase):
     def test_rss(self):
-        r = c.parse_feed(RSS, {"name": "n", "cat": "news"})
+        r = c.parse_feed(RSS, {"name": "n", "cat": "tech"})
         self.assertEqual([x["url"] for x in r], ["https://a.com/1"])
         self.assertEqual(r[0]["title"], "A chip law")
         self.assertEqual(r[0]["ts"], int(datetime(2026, 12, 24, 22, tzinfo=timezone.utc).timestamp()))
@@ -33,4 +33,25 @@ class T(unittest.TestCase):
         fut = c.item("news", "s", "Future", "https://a.com/3", now + timedelta(days=1))
         keep = c.item("news", "s", "Kept", "https://a.com/4", now - timedelta(hours=5))
         self.assertEqual([x["title"] for x in c.merge([a, old, fut], [a, keep], now)], ["One", "Kept"])
+    def test_topic(self):
+        f = {"name": "n", "cat": "news", "exclude": r"^\[AI 이슈트렌드\]"}
+        mk = lambda t, d="": f"<rss><channel><item><title>{t}</title><description>{d}</description><link>https://a.com/{abs(hash(t))}</link><pubDate>2026-12-25 07:00:00</pubDate></item></channel></rss>".encode()
+        n = lambda *a: len(c.parse_feed(mk(*a), f))
+        self.assertEqual([n("[AI 이슈트렌드] 탄핵"), n("국경 사망 조사"), n("AI가 바꾼 병원"), n("메타 안경 금지", "인공지능 안경")], [0, 0, 1, 1])
+    def test_excerpt(self):
+        self.assertEqual(c.excerpt("arXiv:2612.1v1 Announce Type: new Abstract: We present a fairly long useful thing.", "T"), "We present a fairly long useful thing.")
+        self.assertLessEqual(len(c.excerpt("word " * 200, "T")), 161)
+    def test_group(self):
+        X = [{"id": i, "src": s, "ts": 0, "cat": "news", "title": t} for i, s, t in (("a", "A", "x"), ("b", "B", "가"), ("c", "C", "y"), ("d", "A", "z"))]
+        g = group.cluster(X, [[1, 0], [.9, .436], [.436, .9], [1, 0]])
+        self.assertEqual(len(g), 1)
+        self.assertEqual({x["id"] for x in g[0]} - {"a", "b", "d"}, set())
+        self.assertTrue(all(len({x["src"] for x in k}) == len(k) for k in g))
+        self.assertEqual(group.pick(X)["id"], "b")
+    def test_translate_checks(self):
+        g = lambda a, b: translate.good(a, translate.tidy(b))
+        self.assertEqual(g("Nvidia ships 3 chips", "엔비디아, 칩 3 개 출하"), "엔비디아, 칩 3개 출하")
+        self.assertIsNone(g("Nvidia ships 3 chips", "엔비디아, 칩 4개 출하"))
+        self.assertIsNone(g("Jensen Huang speaks at event", "제이슨 황, 행사 연설"))
+        self.assertIsNone(g("Nvidia ships chips", "엔비디아 芯片 출하"))
 if __name__ == "__main__": unittest.main()

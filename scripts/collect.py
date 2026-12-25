@@ -9,6 +9,9 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+import group
+import translate
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site/data/live.json"
 SITE = "https://suddentop.github.io/ai-news/"
@@ -20,7 +23,8 @@ HN = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=50"
 
 AI = re.compile(r"\b(AI|A\.I\.|AGI|LLMs?|GPT\S*|ChatGPT|Claude|Gemini|Gemma|Llama|Qwen|DeepSeek|Mistral|Grok|OpenAI|Anthropic|DeepMind|"
                 r"machine learning|deep learning|neural|transformers?|diffusion|inference|agents?|agentic|copilot|codex|robot\w*|humanoids?|"
-                r"nemotron|cuda|reasoning models?|open.?weights?)\b|인공지능|에이전트|챗봇|로봇", re.I)
+                r"nemotron|cuda|reasoning models?|open.?weights?|nvidia|superintelligence|data cent(er|re)s?|chatbots?)\b|"
+                r"인공지능|에이전트|챗봇|로봇|휴머노이드|자율주행|반도체|엔비디아|딥러닝|머신러닝|클로드|제미나이|챗GPT", re.I | re.A)
 FIELDS = [
     ("보안·안전", r"secur|vulnerab|hack|malware|cyber|safety|alignment|jailbreak|guardrail|attack|red.?team|보안|해킹|취약점|안전|공격"),
     ("로봇·자율주행", r"robot|humanoid|autonomous (driv|vehicle)|self.?driving|embodied|drone|로봇|휴머노이드|자율주행"),
@@ -47,9 +51,9 @@ def fetch(url):
     return data
 
 
-def clean(s):
+def clean(s, n=300):
     s = html.unescape(re.sub(r"<[^>]+>", "", html.unescape(s or "")))
-    return re.sub(r"\s+", " ", s).strip()[:300]
+    return re.sub(r"\s+", " ", s).strip()[:n]
 
 
 def when(s):
@@ -71,14 +75,22 @@ def field_of(title):
     return next((n for n, p in FIELDS if p.search(title)), "LLM·에이전트")
 
 
-def item(cat, src, title, url, t, summ=""):
+def excerpt(s, title):
+    """출처가 RSS로 내놓은 소개글의 앞부분만 짧게 쓴다. 본문을 옮겨 싣지 않기 위해 160자로 자른다."""
+    s = re.sub(r"^arXiv:\S+\s+Announce Type:.*?Abstract:\s*", "", clean(s, 900))
+    if len(s) < 25 or s.startswith(title):
+        return ""
+    return s if len(s) <= 160 else s[:160].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+
+
+def item(cat, src, title, url, t, summ="", desc=""):
     title, url = clean(title), (url or "").strip()
     if url.startswith("http://"):
         url = "https://" + url[7:]
     if not title or not url.startswith("https://") or t is None:
         return None
     return {"id": "live-" + hashlib.sha1(url.encode()).hexdigest()[:12], "cat": cat, "field": field_of(title),
-            "title": title, "sum": summ, "src": src, "url": url, "ts": int(t.timestamp())}
+            "title": title, "sum": summ, "src": src, "url": url, "ts": int(t.timestamp()), "ex": excerpt(desc, title)}
 
 
 def parse_feed(data, feed):
@@ -97,9 +109,15 @@ def parse_feed(data, feed):
             elif k not in v:
                 v[k] = "".join(c.itertext())
         t = when(v.get("pubDate") or v.get("published") or v.get("updated") or v.get("date"))
-        x = item(feed["cat"], feed["name"], v.get("title"), v.get("link"), t)
-        if x and (not feed.get("ai_only") or AI.search(x["title"])):
-            out.append(x)
+        x = item(feed["cat"], feed["name"], v.get("title"), v.get("link"), t,
+                 desc=v.get("description") or v.get("summary") or "")
+        if not x or re.search(feed.get("exclude", "(?!)"), x["title"]):
+            continue
+        # ai_only는 제목에, 뉴스는 제목이나 소개글에 AI 관련 낱말이 있어야 한다.
+        text = x["title"] + ("" if feed.get("ai_only") else " " + clean(v.get("description") or v.get("summary") or "", 3000))
+        if (feed.get("ai_only") or feed["cat"] == "news") and not AI.search(text):
+            continue
+        out.append(x)
     return out[:feed.get("max", 60)]
 
 
@@ -145,7 +163,20 @@ def main():
         old = []
     if not new and not old:
         sys.exit("모든 출처에서 수집하지 못해 게시를 멈춥니다.")
+    known = {x["id"]: x["ko"] for x in old if x.get("ko")}
+    # 이전 자료에도 지금의 제외 기준을 적용한다.
+    skip = {f["name"]: f["exclude"] for f in feeds if f.get("exclude")}
+    old = [x for x in old if not re.search(skip.get(x["src"], "(?!)"), x["title"])]
     items = merge(new, old, now)
+    for x in items:
+        x.pop("of", None)
+        if x["id"] in known:
+            x["ko"] = known[x["id"]]
+    for step in (lambda: translate.run(items), lambda: group.run(items)):
+        try:
+            step()
+        except Exception as e:  # 번역이나 묶기가 실패해도 소식은 게시한다.
+            print(f"::warning::{type(e).__name__} {e}")
     OUT.write_text(json.dumps({"updated": int(now.timestamp()), "sources": len(jobs), "failed": failed, "items": items},
                               ensure_ascii=False, separators=(",", ":")), "utf-8")
     print(f"저장 {len(items)}건, 실패 출처 {len(failed)}개")

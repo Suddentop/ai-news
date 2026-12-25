@@ -13,6 +13,8 @@ https://suddentop.github.io/ai-news/
 | `site/data/index.json` | 브리핑 날짜 목록 |
 | `scripts/feeds.json` | 실시간 소식 출처. 더하거나 빼려면 이 파일만 고칩니다 |
 | `scripts/collect.py` | 실시간 소식 수집 |
+| `scripts/group.py` | 같은 사건을 다룬 글 묶기(bge-m3, 실행 환경 안에서만 동작) |
+| `scripts/translate.py` | 영어 제목 번역. 저장소 비밀 값 `GEMINI_API_KEY`가 있을 때만 동작 |
 | `scripts/check_data.py` | 브리핑 자료 형식 확인 |
 | `.github/workflows/site.yml` | 매시 17분, 그리고 저장소가 바뀔 때 게시 |
 

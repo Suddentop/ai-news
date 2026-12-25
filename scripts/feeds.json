@@ -8,7 +8,7 @@
  {"name":"AWS Machine Learning","url":"https://aws.amazon.com/blogs/machine-learning/feed/","cat":"official"},
  {"name":"Hugging Face","url":"https://huggingface.co/blog/feed.xml","cat":"tech"},
  {"name":"NVIDIA Developer","url":"https://developer.nvidia.com/blog/feed/","cat":"tech","ai_only":true},
- {"name":"AI타임스","url":"https://www.aitimes.com/rss/allArticle.xml","cat":"news"},
+ {"name":"AI타임스","url":"https://www.aitimes.com/rss/allArticle.xml","cat":"news","exclude":"^\\[AI 이슈트렌드\\]"},
  {"name":"TechCrunch","url":"https://techcrunch.com/category/artificial-intelligence/feed/","cat":"news"},
  {"name":"The Verge","url":"https://www.theverge.com/rss/ai-artificial-intelligence/index.xml","cat":"news"},
  {"name":"MIT Technology Review","url":"https://www.technologyreview.com/topic/artificial-intelligence/feed","cat":"news"},

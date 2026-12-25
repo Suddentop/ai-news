@@ -23,7 +23,26 @@ jobs:
       - uses: actions/checkout@v7
       - run: python3 scripts/check_data.py
       - run: python3 -m unittest discover -s tests
-      - run: python3 scripts/collect.py
+      # 같은 사건을 묶는 비교 모델. 버전과 해시를 고정해 두고 캐시에서 꺼내 쓴다.
+      - id: model
+        uses: actions/cache@v6
+        with:
+          path: ~/model
+          key: llama-b13709-bge-m3-q8-v1
+      - if: steps.model.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          mkdir -p ~/model && cd ~/model
+          curl -sSfL --retry 3 -o llama.tgz https://github.com/ggml-org/llama.cpp/releases/download/b13709/llama-b13709-bin-ubuntu-x64.tar.gz
+          curl -sSfL --retry 3 -o bge.gguf https://huggingface.co/gpustack/bge-m3-GGUF/resolve/2d48f1737679ad900d5c26c5aad5410e9c70fdca/bge-m3-Q8_0.gguf
+          printf '%s  %s\n' 6e81430f8bfb9dc2f9e9f5d3441e9968207486a23ddf1647714fce43ab1db2d8 llama.tgz 950f4a8e5e19477a6d3c26d2f162233c20002c601f75e4b002e3239997821167 bge.gguf | sha256sum -c
+          tar xzf llama.tgz && rm llama.tgz
+      - run: |
+          export LLAMA_SERVER="$(find ~/model -name llama-server -type f 2>/dev/null | head -1)"
+          if [ -n "$LLAMA_SERVER" ] && [ -f ~/model/bge.gguf ]; then export EMBED_MODEL=~/model/bge.gguf; fi
+          python3 scripts/collect.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # 없으면 제목 번역만 건너뛴다
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

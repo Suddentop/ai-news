@@ -17,5 +17,7 @@ for d in dates:
     for x in e["items"]:
         if x["cat"] not in CATS or not x["url"].startswith("https://") or not all(x.get(k) for k in ("field", "when", "title", "sum", "src", "level")):
             bad.append(f"{x['id']}: 항목 오류")
+        if not isinstance(x.get('points', []), list) or not all(isinstance(p, str) and p for p in x.get('points', [])) or not isinstance(x.get('why', ''), str):
+            bad.append(f"{x['id']}: points나 why 형식 오류")
 if bad: sys.exit("\n".join(bad))
 print(f"정상: {len(dates)}일치")

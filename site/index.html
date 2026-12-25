@@ -56,7 +56,6 @@ article{display:grid;grid-template-columns:clamp(84px,15vw,190px) minmax(0,1fr) 
 .t{font-size:clamp(24px,4vw,46px);line-height:1}.t.d{color:var(--sub)}
 article h3{font-size:19px;line-height:1.4}article h3 a{text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--line)}article h3 a:hover{color:var(--red);text-decoration-color:currentColor}
 article p{max-width:46em;margin-top:5px}.m{font-size:14px;color:var(--sub)}
-.rd{display:inline-block;padding:9px 0;font-size:15px;font-weight:700;text-underline-offset:4px}.rd:hover{color:var(--red)}
 .sv{background:none;border:1px solid var(--line);padding:0 12px;font-size:14px;align-self:start}.sv[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--on)}
 #trbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-top:22px}#trbar button{background:var(--ink);color:var(--on);border:0;padding:0 18px;font-weight:700}
 #none{padding:40px 0}footer{margin-top:56px;border-top:14px solid var(--ink)}footer .w{padding-block:22px 48px;font-size:14px;color:var(--sub)}footer p{max-width:60em;margin-bottom:8px}
@@ -64,6 +63,19 @@ article p{max-width:46em;margin-top:5px}.m{font-size:14px;color:var(--sub)}
 <div class="ctl"><div class="w"><div id="tabs"></div><input id="q" type="search" placeholder="제목, 내용, 출처 검색" aria-label="검색"></div></div>
 <div class="w" id="trbar" hidden><button id="tr"></button><span class="m" id="trs" role="status"></span></div>
 <main class="w" id="list"></main>
+<style>
+#dlg{margin:0 0 0 auto;width:min(620px,100%);max-width:none;height:100%;max-height:none;border:0;padding:0;background:var(--bg);color:var(--ink);border-left:14px solid var(--red)}
+#dlg::backdrop{background:rgb(0 0 0/.55)}#dlg[open]{display:flex;flex-direction:column}
+#dlg header{border:0;border-bottom:3px solid var(--ink);display:flex;gap:8px;align-items:center;padding:12px clamp(16px,3vw,28px)}#dpos{margin-inline:auto;font-size:15px}
+#dlg header button,#dact>*{min-height:44px;border:1px solid var(--ink);background:none;padding:0 14px;display:inline-flex;align-items:center;font-size:15px;text-decoration:none;font-weight:700}
+#dlg header button:disabled{opacity:.35;cursor:default}#dact .go{background:var(--ink);color:var(--on)}#dact .sv[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--on)}
+#dbody{overflow-y:auto;flex:1;padding:24px clamp(16px,3vw,28px) 40px;outline:0}#dbody h2{font-size:clamp(24px,3vw,30px);line-height:1.3;font-weight:900;margin:6px 0 8px}
+#dbody h3{font-size:17px;margin:26px 0 6px;padding-top:12px;border-top:1px solid var(--line)}#dbody ul{margin:0;padding-left:1.15em}#dbody li{margin-bottom:7px}#dbody .big{font-size:18px;margin-top:16px}
+#dact{display:flex;flex-wrap:wrap;gap:8px;padding:12px clamp(16px,3vw,28px) max(12px,env(safe-area-inset-bottom));border-top:3px solid var(--ink)}
+@media(max-width:640px){#dlg{border-left:0;border-top:14px solid var(--red)}#dact>*{flex:1 1 auto;justify-content:center}}
+body:has(#dlg[open]){overflow:hidden}
+</style>
+<dialog id="dlg" aria-labelledby="dtitle"><header><button id="dprev">이전</button><button id="dnext">다음</button><span id="dpos" class="n" role="status"></span><button id="dclose">닫기</button></header><div id="dbody" tabindex="-1"></div><div id="dact"></div></dialog>
 <footer><div class="w"><p id="note"></p><p id="lv">큰 숫자가 시각이면 확인된 한국 시간 게시 시각이고, 날짜면 시각을 확인하지 못한 소식입니다. 각 소식 끝에는 확인 수준을 적었습니다. "원문 확인"은 원문 페이지를 읽은 것, "요약 확인"은 매체 목록이나 다이제스트의 요약까지, "제목 확인"은 제목과 소속까지만 본 것입니다.</p><p>"저장"은 이 브라우저에만 남습니다. 기사 본문은 싣지 않으며, 저작권은 각 출처에 있습니다.</p></div></footer>
 <script>{
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),U=u=>/^https:\/\//.test(u)?E(u):'#';
@@ -73,17 +85,19 @@ let ds=[],cur='',ed=null,cat='all',fld='',q='';
 // 한글이 없는 제목은 외국어로 본다. 원문이 외국어인 소식에는 구글 번역으로 여는 링크를 붙인다.
 const en=x=>!/[가-힣]/.test(x.title)&&/[a-z]/i.test(x.title);
 const krSite=u=>/(^|\.)(aitimes\.com|edaily\.co\.kr|etnews\.com|hankyung\.com|chosun\.com|donga\.com|naver\.com|[^.]+\.kr)$/.test(new URL(u).hostname);
-const rd=x=>{try{return krSite(x.url)?'':`<a class="rd" href="https://translate.google.com/translate?sl=auto&amp;tl=ko&amp;u=${encodeURIComponent(x.url)}" rel="noopener">한국어로 읽기</a>`}catch{return ''}};
+const rd=x=>{try{return krSite(x.url)?'':`<a class="go" href="https://translate.google.com/translate?sl=auto&amp;tl=ko&amp;u=${encodeURIComponent(x.url)}" rel="noopener">한국어로 읽기</a>`}catch{return ''}};
 let tr={},on=false;try{tr=JSON.parse(localStorage.getItem('aib-tr'))||{}}catch{}
-const orig=x=>on&&tr[x.title]&&en(x)?`<p class="m" lang="en">${E(x.title)}</p>`:'';
-const A=x=>`<a href="${U(x.url)}" rel="noopener"${en(x)?' lang="en"':''}>${E(on&&tr[x.title]||x.title)}</a>`;
-const row=x=>`<article data-a="${E(x.id)}"><div class="t n ${/:/.test(x.when)?'':'d'}">${E(x.when)}</div><div><h3>${A(x)}</h3>${orig(x)}${x.sum?`<p>${E(x.sum)}</p>`:""}<p class="m">${[x.field,x.src,x.level].filter(Boolean).map(E).join(' · ')}</p>${rd(x)}</div><button class="sv" data-id="${E(x.id)}" aria-pressed="${!!sv[x.id]}">${sv[x.id]?'저장됨':'저장'}</button></article>`;
+const orig=x=>ko(x)!==x.title?`<p class="m"><span lang="en">${E(x.title)}</span> (자동 번역)</p>`:'';
+// 저장소에서 미리 옮긴 제목(x.ko)이 있으면 그것을, 없으면 브라우저가 옮긴 제목을 쓴다.
+const ko=x=>x.ko||on&&en(x)&&tr[x.title]||x.title;
+const A=x=>`<a href="${U(x.url)}" rel="noopener" data-o="${E(x.id)}"${ko(x)===x.title&&en(x)?' lang="en"':''}>${E(ko(x))}</a>`;
+const row=x=>`<article data-a="${E(x.id)}"><div class="t n ${/:/.test(x.when)?'':'d'}">${E(x.when)}</div><div><h3>${A(x)}</h3>${orig(x)}${x.sum?`<p>${E(x.sum)}</p>`:""}<p class="m">${[x.field,x.src,x.also?.length&&`매체 ${x.also.length+1}곳`,x.level].filter(Boolean).map(E).join(' · ')}</p></div><button class="sv" data-id="${E(x.id)}" aria-pressed="${!!sv[x.id]}">${sv[x.id]?'저장됨':'저장'}</button></article>`;
 function draw(){
  const pool=cat==='saved'?Object.values(sv):ed.items;
  const cnt={};ed.items.forEach(x=>cnt[x.field]=(cnt[x.field]||0)+1);const fs=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=fs[0]?.[1]||1;
  $('fields').innerHTML=fs.map(([k,v])=>`<button class="f" data-f="${E(k)}" aria-pressed="${fld===k}"><span>${E(k)}</span><i style="width:${v/mx*100}%"></i><b class="n">${v}</b></button>`).join('');
  $('tabs').innerHTML=[['all','전체'],...C,['saved','저장한 소식']].map(([k,l])=>`<button data-c="${k}" aria-pressed="${cat===k}">${l}</button>`).join('');
- const hit=pool.filter(x=>(!fld||x.field===fld)&&(!q||[x.title,tr[x.title],x.sum,x.src,x.field].join(' ').toLowerCase().includes(q)));
+ const hit=pool.filter(x=>(!fld||x.field===fld)&&(!q||[x.title,x.ko,tr[x.title],x.sum,x.src,x.field,...(x.also||[]).flatMap(a=>[a.title,a.src])].join(' ').toLowerCase().includes(q)));
  $('list').innerHTML=C.filter(([k])=>cat==='all'||cat==='saved'||cat===k).map(([k,l])=>{const r=hit.filter(x=>x.cat===k);return r.length?`<section><h2>${l}<span class="n">${r.length}</span></h2>${r.map(row).join('')}</section>`:''}).join('')||'<p id="none">조건에 맞는 소식이 없습니다. 분야 선택이나 검색어를 지워 보세요.</p>';
  bar(hit);
 }
@@ -91,9 +105,9 @@ function draw(){
 const API='Translator' in self,LANG={sourceLanguage:'en',targetLanguage:'ko'};
 let T=null,busy=false,msg='',shown=[];
 function bar(hit){
- shown=hit.filter(en);$('trbar').hidden=!shown.length;$('tr').hidden=!API;
+ shown=hit.filter(x=>en(x)&&!x.ko);$('trbar').hidden=!shown.length;$('tr').hidden=!API;
  $('tr').textContent=on?'영어 제목으로 보기':'영어 제목을 한글로 보기';
- $('trs').textContent=API?msg||(on?'브라우저가 자동 번역한 제목이라 틀릴 수 있습니다.':''):'영어 제목의 한글 번역은 PC용 크롬과 엣지에서 볼 수 있습니다. 기사는 "한국어로 읽기"로 볼 수 있습니다.';
+ $('trs').textContent=API?msg||(on?'브라우저가 자동 번역한 제목이라 틀릴 수 있습니다.':''):'영어 제목의 한글 번역은 PC용 크롬과 엣지에서 볼 수 있습니다. 기사는 제목을 눌러 나오는 "한국어로 읽기"로 볼 수 있습니다.';
 }
 const say=m=>{if(on){msg=m;$('trs').textContent=m}},PREP='번역 모델을 준비하고 있습니다. 처음에는 몇 분 걸릴 수 있습니다.',SLOW='번역 모델을 아직 받지 못했습니다. 계속 이 상태라면 크롬을 최신 버전으로 바꾸거나 기사별 "한국어로 읽기"를 이용해 주세요.';
 async function translate(){
@@ -113,6 +127,37 @@ async function translate(){
  }catch{if(!T){on=false;keep()}msg='이 브라우저에서 번역을 실행하지 못했습니다. 기사는 "한국어로 읽기"로 볼 수 있습니다.'}
  busy=false;if(ed)bar(shown);
 }
+// 상세 보기: 목록 순서대로 이전·다음을 넘기고, 뒤로 가기로 닫는다.
+let seq=[],at=-1;const D=$('dlg');
+function open(id,push){
+ seq=[...document.querySelectorAll('#list article')].map(a=>a.dataset.a);at=seq.indexOf(id);
+ if(!find(id))return;if(push)history.pushState({d:id},'');if(!D.open)D.showModal();fill(id);
+}
+const find=id=>ed?.items.find(x=>x.id===id)||sv[id];
+const sec=(h,b)=>b?`<h3>${h}</h3>${b}`:'';
+function fill(id){
+ const x=find(id),ex=x.ex&&(on&&tr[x.ex]||x.ex),pick=ed.picks?.find(p=>p.id===id);if(!x)return;
+ $('dbody').innerHTML=`<p class="m">${[C.find(c=>c[0]===x.cat)?.[1],x.field].map(E).join(' · ')}</p><h2 id="dtitle"${ko(x)===x.title&&en(x)?' lang="en"':''}>${E(ko(x))}</h2>${orig(x)}<p class="m">${[x.src,x.level,/:/.test(x.when)?x.when:''].filter(Boolean).map(E).join(' · ')}</p>`
+ +(x.sum?`<p class="big">${E(x.sum)}</p>`:'')
+ +sec('핵심 내용',Array.isArray(x.points)&&x.points.length?`<ul>${x.points.map(p=>`<li>${E(p)}</li>`).join('')}</ul>`:'')
+ +sec('왜 중요한가',x.why||pick?.why?`<p>${E(x.why||pick.why)}</p>`:'')
+ +sec(`출처가 제공한 소개글${ex&&ex!==x.ex?' (자동 번역)':''}`,ex?`<p${ex===x.ex&&!/[가-힣]/.test(ex)?' lang="en"':''}>${E(ex)}</p>`:'')
+ +sec('같은 소식을 다룬 글',x.also?.length?`<ul>${x.also.map(a=>`<li><a href="${U(a.url)}" rel="noopener">${E(ko(a))}</a> <span class="m">${E(a.src)}</span></li>`).join('')}</ul>`:'')
+ +(x.sum||x.ex?'':'<p class="big">출처가 소개글을 제공하지 않은 소식입니다. 내용은 원문에서 볼 수 있습니다.</p>');
+ $('dact').innerHTML=`${rd(x)}<a class="${rd(x)?'':'go'}" href="${U(x.url)}" rel="noopener">원문 보기</a><button class="sv" data-id="${E(id)}" aria-pressed="${!!sv[id]}">${sv[id]?'저장됨':'저장'}</button>`;
+ $('dpos').textContent=at<0?'':`${at+1} / ${seq.length}`;$('dprev').disabled=at<=0;$('dnext').disabled=at<0||at>=seq.length-1;
+ $('dbody').scrollTop=0;$('dbody').focus();
+ if(on&&T&&x.ex&&!/[가-힣]/.test(x.ex)&&!tr[x.ex])T.translate(x.ex).then(t=>{tr[x.ex]=t.trim();if(D.open&&history.state?.d===id)fill(id)}).catch(()=>{});
+}
+const step=n=>{const id=seq[at+n];if(D.open&&id){at+=n;history.replaceState({d:id},'');fill(id)}};
+$('dprev').onclick=()=>step(-1);$('dnext').onclick=()=>step(1);$('dclose').onclick=()=>history.back();
+D.oncancel=e=>{e.preventDefault();history.back()};D.onclick=e=>{if(e.target===D)history.back()};
+D.onkeydown=e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)};
+addEventListener('popstate',e=>{if(e.state?.d&&ed)open(e.state.d);else if(D.open){const id=seq[at];D.close();const a=id&&document.querySelector(`article[data-a="${CSS.escape(id)}"] [data-o]`);a?.focus({preventScroll:true});a?.closest('article').scrollIntoView({block:'nearest'})}});
+// 새 탭으로 열기(Ctrl, ⌘, Shift, 가운데 단추)는 원래 링크 그대로 둔다.
+document.addEventListener('click',e=>{const a=e.target.closest('[data-o]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();open(a.dataset.o,true)});
+function save(id){if(sv[id])delete sv[id];else sv[id]=find(id);try{localStorage.setItem('aib-saved',JSON.stringify(sv))}catch{}draw()}
+$('dact').onclick=e=>{const b=e.target.closest('.sv');if(!b)return;const x=find(b.dataset.id);save(b.dataset.id);b.setAttribute('aria-pressed',!!sv[x.id]);b.textContent=sv[x.id]?'저장됨':'저장'};
 const keep=()=>{try{localStorage.setItem('aib-ko',on?'1':'')}catch{}};
 $('tr').onclick=()=>{on=!on;msg=on&&busy&&!T?PREP:'';keep();draw();if(on)translate()};
 // 한 번 켠 사람은 다음 방문부터 자동으로 켠다. 모델이 이미 있을 때만 이용자 동작 없이 시작할 수 있다.
@@ -123,7 +168,7 @@ addEventListener('pagehide',()=>{try{sessionStorage.setItem('aib-view',JSON.stri
 function paint(){
  const b=back&&back.live===(location.hash==='#live')?back:null;back=null;
  if(b){cat=b.cat;fld=b.fld;$('q').value=b.q;q=b.q.trim().toLowerCase()}
- draw();if(b)requestAnimationFrame(()=>scrollTo(0,b.y));if(on)translate();
+ draw();if(b)requestAnimationFrame(()=>scrollTo(0,b.y));if(history.state?.d)open(history.state.d);if(on)translate();
 }
 const K=(ts,o)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...o}).format(ts*1000),HM={hour:'2-digit',minute:'2-digit',hourCycle:'h23'},MD={month:'long',day:'numeric'};
 const show=live=>{$('dates').hidden=$('top').hidden=$('lv').hidden=live;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m==='live')===live))};
@@ -132,11 +177,12 @@ async function live(){
  try{const r=await fetch('data/live.json',{cache:'no-cache'});if(!r.ok)throw 0;j=await r.json()}catch{$('win').textContent='실시간 소식을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.';return}
  if(location.hash!=='#live')return;
  const today=K(Date.now()/1000,MD),old=Date.now()/1000-j.updated>3*3600;
- ed={items:j.items.map(x=>({...x,when:K(x.ts,HM),level:K(x.ts,MD)+' 게시'}))};fld='';
+ const all=j.items.map(x=>({...x,when:K(x.ts,HM),level:K(x.ts,MD)+' 게시'}));
+ ed={items:all.filter(x=>!x.of).map(x=>{const a=all.filter(y=>y.of===x.id);return a.length?{...x,also:a}:x})};fld='';
  $('day').textContent=K(j.updated,HM);$('win').textContent=`${K(j.updated,MD)} ${K(j.updated,HM)} 갱신 (한국 시간), 매시간 자동 수집`+(old?'. 최근 갱신이 늦어지고 있습니다.':'');
  $('head').textContent=`오늘 올라온 소식 ${j.items.filter(x=>K(x.ts,MD)===today).length}건`;
  $('lead').textContent='AI 기업 블로그, 언론, 논문, 해커뉴스의 새 글을 제목과 링크로 모았습니다. 요약과 확인을 거친 소식은 브리핑에서 볼 수 있습니다.';
- $('note').textContent='제목은 원문을 옮긴 것이고 분야는 제목의 낱말로 자동 분류해 틀릴 수 있습니다. 내용은 확인하지 않은 상태입니다. 날짜만 공개하는 출처는 시각이 실제와 다를 수 있습니다.'+(j.failed.length?' 이번에 수집하지 못한 출처: '+j.failed.join(', ')+'.':'');paint();
+ $('note').textContent='"자동 번역" 표시가 없는 제목은 원문 그대로입니다. 같은 사건을 다룬 글은 제목이 비슷할 때 자동으로 묶습니다. 분야는 제목의 낱말로 자동 분류해 틀릴 수 있습니다. 내용은 확인하지 않은 상태입니다. 날짜만 공개하는 출처는 시각이 실제와 다를 수 있습니다.'+(j.failed.length?' 이번에 수집하지 못한 출처: '+j.failed.join(', ')+'.':'');paint();
 }
 async function load(d){
  show(false);
@@ -148,7 +194,7 @@ async function load(d){
 $('fields').onclick=e=>{const b=e.target.closest('[data-f]');if(b&&ed){fld=fld===b.dataset.f?'':b.dataset.f;draw();if(on)translate()}};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-c]');if(b&&ed){const s=$('tabs').scrollLeft;cat=b.dataset.c;draw();if(on)translate();$('tabs').scrollLeft=s}};
 $('q').oninput=e=>{q=e.target.value.trim().toLowerCase();if(ed){draw();if(on)translate()}};
-$('list').onclick=e=>{const b=e.target.closest('.sv');if(!b)return;const id=b.dataset.id;if(sv[id])delete sv[id];else sv[id]=ed.items.find(x=>x.id===id);try{localStorage.setItem('aib-saved',JSON.stringify(sv))}catch{}draw()};
+$('list').onclick=e=>{const b=e.target.closest('.sv');if(b)save(b.dataset.id)};
 $('date').onchange=e=>load(e.target.value);$('prev').onclick=()=>load(ds[ds.indexOf(cur)+1]);$('next').onclick=()=>load(ds[ds.indexOf(cur)-1]);
 const go=()=>location.hash==='#live'?live():ds.length&&load(cur||ds[0]);
 $('mode').onclick=e=>{const m=e.target.dataset.m;if(m)location.hash=m};addEventListener('hashchange',go);if(location.hash==='#live')live();
