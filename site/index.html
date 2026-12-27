@@ -80,7 +80,7 @@ body:has(#dlg[open]){overflow:hidden}
 <footer><div class="w"><p id="note"></p><p id="lv">큰 숫자가 시각이면 확인된 한국 시간 게시 시각이고, 날짜면 시각을 확인하지 못한 소식입니다. 각 소식 끝에는 확인 수준을 적었습니다. "원문 확인"은 원문 페이지를 읽은 것, "요약 확인"은 매체 목록이나 다이제스트의 요약까지, "제목 확인"은 제목과 소속까지만 본 것입니다.</p><p>"저장"은 이 브라우저에만 남습니다. 기사 본문은 싣지 않으며, 저작권은 각 출처에 있습니다.</p></div></footer>
 <script>{
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),U=u=>/^https:\/\//.test(u)?E(u):'#';
-const C=[['news','뉴스'],['official','기업 공식 발표'],['tech','신기술·모델'],['paper','논문'],['sns','SNS·커뮤니티']];
+const C=[['use','써 보는 AI'],['news','뉴스'],['official','기업 공식 발표'],['tech','신기술·모델'],['paper','논문'],['sns','SNS·커뮤니티']];
 let sv={};try{sv=JSON.parse(localStorage.getItem('aib-saved'))||{}}catch{}
 let ds=[],cur='',ed=null,cat='all',fld='',q='';
 // 한글이 없는 제목은 외국어로 본다. 원문이 외국어인 소식에는 구글 번역으로 여는 링크를 붙인다.

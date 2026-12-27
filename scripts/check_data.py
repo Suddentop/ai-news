@@ -2,7 +2,7 @@
 import json, re, sys
 from pathlib import Path
 D = Path(__file__).resolve().parent.parent / "site/data"
-CATS = {"news", "official", "tech", "paper", "sns"}
+CATS = {"use", "news", "official", "tech", "paper", "sns"}
 bad = []
 dates = json.loads((D / "index.json").read_text("utf-8"))["dates"]
 if not dates or len(set(dates)) != len(dates): bad.append("index.json: 날짜가 비었거나 겹침")
